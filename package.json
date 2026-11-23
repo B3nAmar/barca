@@ -1,0 +1,24 @@
+{
+  "name": "Barca project A",
+  "version": "1.0.0",
+  "description": "Project A GL02 A26",
+  "main": "caporalCli.js",
+  "scripts": {
+    "test": "jasmine"
+  },
+  "keywords": [],
+  "author": "Barca",
+  "license": "MIT/BSD",
+  "dependencies": {
+    "@caporal/core": "^3.0.2",
+    "colors": "^1.4.0",
+    "ical.js": "^2.2.1"
+  },
+  "devDependencies": {
+    "jasmine": "^3.6.3"
+  },
+  "overrides": {
+    "ajv": "^8.17.1",
+    "whatwg-url": "^14.0.0"
+  }
+}
