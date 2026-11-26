@@ -1,0 +1,53 @@
+const fs = require('fs');
+const colors = require('colors');
+const cli = require("@caporal/core").default;
+
+cli
+    .version('adom-planning-cli')
+    .version('1.0.0')
+
+    // Personne 1 : Import .pla (SPEC 1)
+    .command('import-pla', 'Importer et valider un fichier .pla')
+    .argument('<file>', 'Le fichier .pla a importer')
+    .action(({ args, options, logger }) => {
+        logger.info("TODO Personne 1 : import-pla sur " + args.file);
+    })
+
+    // Personne 2 : Import & Export .ics (SPEC 2 et SPEC 5)
+    .command('import-ics', 'Importer un fichier .ics')
+    .argument('<file>', 'Le fichier .ics a importer')
+    .action(({ args, options, logger }) => {
+        logger.info("TODO Personne 2 : import-ics sur " + args.file);
+    })
+
+    .command('export-ics', 'Exporter un planning vers un fichier .ics')
+    .argument('<source>', 'Fichier source')
+    .argument('<sortie>', 'Fichier .ics de sortie')
+    .action(({ args, options, logger }) => {
+        logger.info("TODO Personne 2 : export-ics vers " + args.sortie);
+    })
+
+    // Personne 3 : Conflits + Statistiques (SPEC 3 et SPEC 4)
+    .command('conflits', 'Detecter les conflits dans les plannings')
+    .argument('<dossier>', 'Dossier contenant les plannings')
+    .action(({ args, options, logger }) => {
+        logger.info("TODO Personne 3 : conflits dans " + args.dossier);
+    })
+
+    .command('stats', 'Afficher les statistiques des interventions')
+    .argument('<dossier>', 'Dossier contenant les plannings')
+    .action(({ args, options, logger }) => {
+        logger.info("TODO Personne 3 : stats dans " + args.dossier);
+    })
+
+    // Personne 4 : Export .pla filtre (SPEC 6, 7 et 8)
+    .command('export-pla', 'Exporter le planning filtre d un domicile ou d un intervenant en .pla')
+    .argument('<dossier>', 'Dossier source des plannings')
+    .argument('<sortie>', 'Fichier .pla de sortie')
+    .option('-d, --domicile <nom>', 'Filtrer par nom de domicile')
+    .option('-i, --intervenant <nom>', 'Filtrer par nom d intervenant')
+    .action(({ args, options, logger }) => {
+        logger.info("TODO Personne 4 : export-pla vers " + args.sortie);
+    });
+
+cli.run(process.argv.slice(2));
