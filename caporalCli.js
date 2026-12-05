@@ -136,16 +136,38 @@ cli
     })
 
     // Personne 3 : Conflits + Statistiques (SPEC 3 et SPEC 4)
-    .command('conflits', 'Detecter les conflits dans les plannings')
-    .argument('<dossier>', 'Dossier contenant les plannings')
+    .command('conflits', 'Detecter les conflits entre intervenants (SPEC3) et entre domiciles (SPEC4)')
+    .argument('<fichiers...>', 'Fichiers .pla / .ics, ou dossiers qui en contiennent')
+    .option('-t, --type <type>', 'Conflits a detecter', { validator: ['intervenants', 'domiciles', 'tous'], default: 'tous' })
+    .option('-s, --semaine <date>', 'Lundi de la semaine des fichiers .ics (AAAA-MM-JJ)', { validator: cli.STRING })
+    .option('--json', 'Sortie au format JSON')
     .action(({ args, options, logger }) => {
-        logger.info("TODO Personne 3 : conflits dans " + args.dossier);
+        // require local : seules les .action de Personne 3 sont modifiées dans ce fichier
+        const AnalyseCommandes = require('./src/AnalyseCommandes');
+        const resultat = AnalyseCommandes.executerConflits(args.fichiers, options);
+        if (resultat.erreur) {
+            logger.error(resultat.erreur.red);
+        } else {
+            process.stdout.write(resultat.sortie + '\n');
+        }
+        process.exitCode = resultat.code;
     })
 
-    .command('stats', 'Afficher les statistiques des interventions')
-    .argument('<dossier>', 'Dossier contenant les plannings')
+    .command('stats', 'Statistiques d un domicile : interventions de la semaine, intervenants par jour')
+    .argument('<fichiers...>', 'Fichiers .pla / .ics, ou dossiers qui en contiennent')
+    .option('-d, --domicile <nom>', 'Nom du domicile (beneficiaire), ex. "M. Alberti Jean"', { validator: cli.STRING, required: true })
+    .option('-s, --semaine <date>', 'Lundi de la semaine des fichiers .ics (AAAA-MM-JJ)', { validator: cli.STRING })
+    .option('--json', 'Sortie au format JSON')
     .action(({ args, options, logger }) => {
-        logger.info("TODO Personne 3 : stats dans " + args.dossier);
+        // require local : seules les .action de Personne 3 sont modifiées dans ce fichier
+        const AnalyseCommandes = require('./src/AnalyseCommandes');
+        const resultat = AnalyseCommandes.executerStats(args.fichiers, options);
+        if (resultat.erreur) {
+            logger.error(resultat.erreur.red);
+        } else {
+            process.stdout.write(resultat.sortie + '\n');
+        }
+        process.exitCode = resultat.code;
     })
 
 

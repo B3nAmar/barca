@@ -1,0 +1,5 @@
+# Fichiers d'exemple : la grammaire .pla et la RFC 5545 imposent CRLF.
+# Git ne doit pas convertir les fins de ligne (core.autocrlf), sinon un clone
+# sous Linux/macOS recevrait des LF et les fichiers ne seraient plus conformes.
+*.pla -text
+*.ics -text
