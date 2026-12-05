@@ -1,6 +1,7 @@
 const fs = require('fs');
 const colors = require('colors');
 const cli = require("@caporal/core").default;
+const PlaExporter = require('./src/PlaExporter');
 
 cli
     .version('adom-planning-cli')
@@ -40,6 +41,7 @@ cli
         logger.info("TODO Personne 3 : stats dans " + args.dossier);
     })
 
+
     // Personne 4 : Export .pla filtre (SPEC 6, 7 et 8)
     .command('export-pla', 'Exporter le planning filtre d un domicile ou d un intervenant en .pla')
     .argument('<dossier>', 'Dossier source des plannings')
@@ -47,7 +49,18 @@ cli
     .option('-d, --domicile <nom>', 'Filtrer par nom de domicile')
     .option('-i, --intervenant <nom>', 'Filtrer par nom d intervenant')
     .action(({ args, options, logger }) => {
-        logger.info("TODO Personne 4 : export-pla vers " + args.sortie);
+        var exporter = new PlaExporter();
+        var listePlannings = []; 
+
+        if (options.domicile) {
+            exporter.exporterDomicile(listePlannings, options.domicile, args.sortie);
+            logger.info("Export domicile termine : " + args.sortie);
+        } else if (options.intervenant) {
+            exporter.exporterIntervenant(listePlannings, options.intervenant, args.sortie);
+            logger.info("Export intervenant termine : " + args.sortie);
+        } else {
+            logger.info("Il faut preciser -d <domicile> ou -i <intervenant>");
+        }
     });
 
 cli.run(process.argv.slice(2));

@@ -1,6 +1,7 @@
-var Planning = function(nm, tp){
+var Planning = function(nm, tp, dt){
 	this.name = nm;
-	this.type = tp;
+	this.type = tp || "";
+    this.detail = dt || "";
 	this.grille = [];
     for (var i = 0; i < 7; i++) {
         this.grille.push(Array(48).fill(null));
