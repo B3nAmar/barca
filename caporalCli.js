@@ -49,15 +49,90 @@ cli
     // Personne 2 : Import & Export .ics (SPEC 2 et SPEC 5)
     .command('import-ics', 'Importer un fichier .ics')
     .argument('<file>', 'Le fichier .ics a importer')
+    .option('--semaine <date>', 'Lundi de la semaine a importer (AAAA-MM-JJ), par defaut celle du premier evenement')
+    .option('--nom <nom>', 'Nom du professionnel (par defaut : nom de l agenda ou du fichier)')
+    .option('--profession <profession>', 'Profession du professionnel (par defaut : Professionnel liberal)')
+    .option('--pla <fichier>', 'Ecrire aussi le planning importe dans un fichier .pla')
     .action(({ args, options, logger }) => {
-        logger.info("TODO Personne 2 : import-ics sur " + args.file);
+        // require local : seules les .action de Personne 2 sont modifiées dans ce fichier
+        const IcsService = require('./src/IcsService');
+        try {
+            const planning = IcsService.lireFichierIcs(args.file, {
+                semaine: options.semaine,
+                nom: options.nom,
+                profession: options.profession
+            });
+
+            let nbInterventions = 0;
+            planning.grille.forEach(function (jour) {
+                jour.forEach(function (c) { if (c !== null) { nbInterventions++; } });
+            });
+
+            logger.info(("Fichier .ics valide : " + planning.fichier).green);
+            logger.info("Type          : " + planning.type);
+            logger.info("Nom           : " + planning.name);
+            logger.info("Profession    : " + planning.detail);
+            logger.info("Semaine du    : " + planning.semaine + " (lundi)");
+            logger.info("Interventions : " + nbInterventions + " creneau(x) de 30 min sur la semaine");
+
+            if (planning.avertissements.length > 0) {
+                logger.warn((planning.avertissements.length + " avertissement(s)").yellow);
+                planning.avertissements.forEach(function (a) {
+                    logger.warn("  " + a.message);
+                });
+            }
+
+            if (options.pla) {
+                if (!/\.pla$/i.test(String(options.pla))) {
+                    throw new IcsService.IcsErreur("le fichier --pla doit avoir l'extension « .pla »", null);
+                }
+                const PlaExporter = require('./src/PlaExporter');
+                new PlaExporter().exporterFichier(planning, planning.detail, options.pla);
+                logger.info(("Planning ecrit au format .pla : " + options.pla).green);
+                const sansAdresse = planning.grille.some(function (jour) {
+                    return jour.some(function (c) { return c !== null && c.adresse === null; });
+                });
+                if (sansAdresse) {
+                    logger.warn(("Attention : certains lieux ne sont pas des adresses conformes, " +
+                        "ce fichier .pla sera refuse par import-pla tant qu'ils ne sont pas corriges").yellow);
+                }
+            }
+        } catch (e) {
+            if (e instanceof IcsService.IcsErreur) {
+                logger.error(("Fichier refuse. " + e.message).red);
+            } else {
+                logger.error(("Import impossible : " + e.message).red);
+            }
+            process.exitCode = 1;
+        }
     })
 
     .command('export-ics', 'Exporter un planning vers un fichier .ics')
     .argument('<source>', 'Fichier source')
     .argument('<sortie>', 'Fichier .ics de sortie')
+    .option('--semaine <date>', 'Lundi de la semaine exportee (AAAA-MM-JJ), par defaut la semaine en cours')
     .action(({ args, options, logger }) => {
-        logger.info("TODO Personne 2 : export-ics vers " + args.sortie);
+        // require local : seules les .action de Personne 2 sont modifiées dans ce fichier
+        const IcsService = require('./src/IcsService');
+        const PlaParser = require('./src/PlaParser');
+        try {
+            const resultat = IcsService.exporterPlaVersIcs(args.source, args.sortie, {
+                semaine: options.semaine
+            });
+            logger.info(("Export .ics termine : " + resultat.sortie).green);
+            logger.info("Planning      : " + resultat.planning.name + " (" + resultat.planning.type + ")");
+            logger.info("Semaine du    : " + resultat.semaine + " (lundi)");
+            logger.info("Evenements    : " + resultat.nbEvenements + " (creneaux consecutifs regroupes)");
+        } catch (e) {
+            if (e instanceof PlaParser.PlaErreur) {
+                logger.error(("Export refuse, planning source invalide. " + e.message).red);
+            } else if (e instanceof IcsService.IcsErreur) {
+                logger.error(("Export refuse. " + e.message).red);
+            } else {
+                logger.error(("Export impossible : " + e.message).red);
+            }
+            process.exitCode = 1;
+        }
     })
 
     // Personne 3 : Conflits + Statistiques (SPEC 3 et SPEC 4)
