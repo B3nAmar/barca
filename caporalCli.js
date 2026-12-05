@@ -11,7 +11,39 @@ cli
     .command('import-pla', 'Importer et valider un fichier .pla')
     .argument('<file>', 'Le fichier .pla a importer')
     .action(({ args, options, logger }) => {
-        logger.info("TODO Personne 1 : import-pla sur " + args.file);
+        // require local : seule la .action de Personne 1 est modifiée dans ce fichier
+        const PlaParser = require('./src/PlaParser');
+        let planning;
+        try {
+            planning = PlaParser.lireFichier(args.file);
+        } catch (e) {
+            if (!(e instanceof PlaParser.PlaErreur)) {
+                throw e;
+            }
+            logger.error(("Fichier refuse. " + e.message).red);
+            process.exitCode = 1;
+            return;
+        }
+
+        // Nombre de creneaux occupes sur la semaine
+        let nbInterventions = 0;
+        planning.grille.forEach(function (jour) {
+            jour.forEach(function (c) { if (c !== null) { nbInterventions++; } });
+        });
+
+        logger.info(("Fichier .pla valide : " + planning.fichier).green);
+        logger.info("Type          : " + planning.type);
+        logger.info("Nom           : " + planning.name);
+        logger.info((planning.type === 'domicile' ? "Adresse       : " : "Profession    : ") + planning.detail);
+        logger.info("Interventions : " + nbInterventions + " creneau(x) de 30 min sur la semaine");
+
+        if (planning.avertissements.length > 0) {
+            logger.warn((planning.avertissements.length +
+                " avertissement(s) : ecarts a la grammaire toleres").yellow);
+            planning.avertissements.forEach(function (a) {
+                logger.warn("  ligne " + a.ligne + " " + a.message);
+            });
+        }
     })
 
     // Personne 2 : Import & Export .ics (SPEC 2 et SPEC 5)
