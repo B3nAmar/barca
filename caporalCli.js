@@ -7,11 +7,11 @@ cli
     .version('adom-planning-cli')
     .version('1.0.0')
 
-    // Personne 1 : Import .pla (SPEC 1)
+    // Import .pla (SPEC 1)
     .command('import-pla', 'Importer et valider un fichier .pla')
     .argument('<file>', 'Le fichier .pla a importer')
     .action(({ args, options, logger }) => {
-        // require local : seule la .action de Personne 1 est modifiée dans ce fichier
+        
         const PlaParser = require('./src/PlaParser');
         let planning;
         try {
@@ -25,7 +25,6 @@ cli
             return;
         }
 
-        // Nombre de creneaux occupes sur la semaine
         let nbInterventions = 0;
         planning.grille.forEach(function (jour) {
             jour.forEach(function (c) { if (c !== null) { nbInterventions++; } });
@@ -46,7 +45,7 @@ cli
         }
     })
 
-    // Personne 2 : Import & Export .ics (SPEC 2 et SPEC 5)
+    // Import & Export .ics (SPEC 2 et SPEC 5)
     .command('import-ics', 'Importer un fichier .ics')
     .argument('<file>', 'Le fichier .ics a importer')
     .option('--semaine <date>', 'Lundi de la semaine a importer (AAAA-MM-JJ), par defaut celle du premier evenement')
@@ -112,7 +111,7 @@ cli
     .argument('<sortie>', 'Fichier .ics de sortie')
     .option('--semaine <date>', 'Lundi de la semaine exportee (AAAA-MM-JJ), par defaut la semaine en cours')
     .action(({ args, options, logger }) => {
-        // require local : seules les .action de Personne 2 sont modifiées dans ce fichier
+        
         const IcsService = require('./src/IcsService');
         const PlaParser = require('./src/PlaParser');
         try {
@@ -135,7 +134,7 @@ cli
         }
     })
 
-    // Personne 3 : Conflits + Statistiques (SPEC 3 et SPEC 4)
+    // Conflits + Statistiques (SPEC 3 et SPEC 4)
     .command('conflits', 'Detecter les conflits entre intervenants (SPEC3) et entre domiciles (SPEC4)')
     .argument('<fichiers...>', 'Fichiers .pla / .ics, ou dossiers qui en contiennent')
     .option('-t, --type <type>', 'Conflits a detecter', { validator: ['intervenants', 'domiciles', 'tous'], default: 'tous' })
@@ -159,7 +158,7 @@ cli
     .option('-s, --semaine <date>', 'Lundi de la semaine des fichiers .ics (AAAA-MM-JJ)', { validator: cli.STRING })
     .option('--json', 'Sortie au format JSON')
     .action(({ args, options, logger }) => {
-        // require local : seules les .action de Personne 3 sont modifiées dans ce fichier
+        
         const AnalyseCommandes = require('./src/AnalyseCommandes');
         const resultat = AnalyseCommandes.executerStats(args.fichiers, options);
         if (resultat.erreur) {
@@ -178,17 +177,26 @@ cli
     .option('-d, --domicile <nom>', 'Filtrer par nom de domicile')
     .option('-i, --intervenant <nom>', 'Filtrer par nom d intervenant')
     .action(({ args, options, logger }) => {
+        const PlanningsAdaptateur = require('./src/PlanningsAdaptateur');
         var exporter = new PlaExporter();
-        var listePlannings = []; 
 
-        if (options.domicile) {
-            exporter.exporterDomicile(listePlannings, options.domicile, args.sortie);
-            logger.info("Export domicile termine : " + args.sortie);
-        } else if (options.intervenant) {
-            exporter.exporterIntervenant(listePlannings, options.intervenant, args.sortie);
-            logger.info("Export intervenant termine : " + args.sortie);
-        } else {
-            logger.info("Il faut preciser -d <domicile> ou -i <intervenant>");
+        try {
+            var charge = PlanningsAdaptateur.chargerPlannings([args.dossier]);
+            var listePlannings = charge.plannings;
+
+            if (options.domicile) {
+                exporter.exporterDomicile(listePlannings, options.domicile, args.sortie);
+                logger.info(("Export domicile termine : " + args.sortie).green);
+            } else if (options.intervenant) {
+                exporter.exporterIntervenant(listePlannings, options.intervenant, args.sortie);
+                logger.info(("Export intervenant termine : " + args.sortie).green);
+            } else {
+                logger.error("Il faut preciser -d <domicile> ou -i <intervenant>".red);
+                process.exitCode = 1;
+            }
+        } catch (e) {
+            logger.error(("Export impossible : " + e.message).red);
+            process.exitCode = 1;
         }
     });
 
