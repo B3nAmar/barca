@@ -314,6 +314,19 @@ describe('IcsService — export d\'un planning en .ics (SPEC 5)', function () {
         expect(/[^\r]\n/.test(ics.contenu)).toBe(false); // aucune fin de ligne LF seule
     });
 
+    it('en-tête : X-WR-CALNAME = nom exact du planning, X-PLANINFO-PROFESSION = profession', function () {
+        const lignes = ics.contenu.split('\r\n');
+        expect(lignes).toContain('X-WR-CALNAME:C. Gross');
+        expect(lignes).toContain('X-PLANINFO-PROFESSION:Infirmière');
+    });
+
+    it('un planning domicile n\'a pas de X-PLANINFO-PROFESSION', function () {
+        const domicile = PlaParser.lireFichier(fixture('domicile.pla'));
+        const contenu = IcsService.genererIcs(domicile, { semaine: LUNDI, maintenant: MAINTENANT }).contenu;
+        expect(contenu.split('\r\n')).toContain('X-WR-CALNAME:' + domicile.name);
+        expect(contenu).not.toContain('X-PLANINFO-PROFESSION');
+    });
+
     it('chaque VEVENT contient UID, DTSTAMP, DTSTART, DTEND et SUMMARY', function () {
         const blocs = blocsEvenements(ics.contenu);
         expect(blocs.length).toBe(ics.nbEvenements);
@@ -395,6 +408,24 @@ describe('IcsService — export d\'un planning en .ics (SPEC 5)', function () {
             expect(resultat.planning.name).toBe('C. Gross');
             const reimporte = IcsService.lireFichierIcs(sortie, { semaine: LUNDI });
             expect(casesOccupees(reimporte)).toEqual(casesOccupees(resultat.planning));
+        });
+
+        it('aller-retour .pla → .ics → import : même nom et même profession', function () {
+            const sortie = path.join(dossier, 'gross.ics');
+            IcsService.exporterPlaVersIcs(fixture('intervenant.pla'), sortie, { semaine: LUNDI });
+            const reimporte = IcsService.lireFichierIcs(sortie, { semaine: LUNDI });
+            expect(reimporte.name).toBe('C. Gross');
+            expect(reimporte.profession).toBe('Infirmière');
+            expect(reimporte.detail).toBe('Infirmière');
+        });
+
+        it('les options --nom et --profession restent prioritaires sur l\'en-tête exporté', function () {
+            const sortie = path.join(dossier, 'gross.ics');
+            IcsService.exporterPlaVersIcs(fixture('intervenant.pla'), sortie, { semaine: LUNDI });
+            const reimporte = IcsService.lireFichierIcs(sortie,
+                { semaine: LUNDI, nom: 'Mme. Gross Claire', profession: 'Kinésithérapeute' });
+            expect(reimporte.name).toBe('Mme. Gross Claire');
+            expect(reimporte.profession).toBe('Kinésithérapeute');
         });
 
         it('refuse l\'export d\'un .pla invalide avec l\'erreur de PlaParser, sans rien écrire', function () {

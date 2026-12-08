@@ -31,6 +31,11 @@
  *   - Export : les créneaux consécutifs identiques d'un même jour forment UN
  *     seul VEVENT. L'UID est stable (semaine + jour + heure + planning), pour
  *     qu'un nouvel export mette à jour l'agenda au lieu de créer des doublons.
+ *   - En-tête : X-WR-CALNAME = nom exact du planning (sans préfixe), et pour
+ *     un intervenant X-PLANINFO-PROFESSION = sa profession. À l'import, ces
+ *     deux valeurs redonnent le même nom et la même profession (aller-retour
+ *     .pla → .ics → import fidèle, sinon la même personne apparaît sous deux
+ *     noms et crée de faux conflits SPEC3).
  *   - Fichier refusé (IcsErreur) si l'extension n'est pas .ics ou si le contenu
  *     ne respecte pas la RFC 5545 : VCALENDAR unique, VERSION:2.0, PRODID, et
  *     pour chaque VEVENT : UID, DTSTAMP, DTSTART, pas DTEND et DURATION à la
@@ -62,6 +67,9 @@ const MAX_OCCURRENCES = 10000;
 const TZID_PARIS = 'Europe/Paris';
 const PRODID = '-//UTT GL02 Groupe Barca//Adom Planning CLI 1.0//FR';
 const DOMAINE_UID = 'adom-planning.barca';
+// Propriété non standard (préfixe X- autorisé par la RFC 5545) : profession de
+// l'intervenant, écrite à l'export et relue à l'import pour un aller-retour fidèle.
+const PROP_PROFESSION = 'x-planinfo-profession';
 
 /** Définition du fuseau Europe/Paris (heure d'été / heure d'hiver). */
 const VTIMEZONE_PARIS = [
@@ -435,10 +443,13 @@ function analyserContenuIcs(contenu, options) {
     }
 
     // En-tête du planning : option, sinon nom de l'agenda, sinon nom du fichier.
+    // Profession : option, sinon X-PLANINFO-PROFESSION (écrit par notre export),
+    // sinon « Professionnel libéral ».
     const nomAgenda = calendrier.getFirstPropertyValue('x-wr-calname');
+    const professionAgenda = calendrier.getFirstPropertyValue(PROP_PROFESSION);
     const nomParDefaut = fichier ? path.basename(fichier, path.extname(fichier)) : 'Agenda importé';
     const nom = nettoyerTexte(opts.nom || nomAgenda || nomParDefaut).texte;
-    const profession = nettoyerTexte(opts.profession || 'Professionnel libéral').texte;
+    const profession = nettoyerTexte(opts.profession || professionAgenda || 'Professionnel libéral').texte;
 
     const planning = new Planning(nom, 'intervenant', profession);
     planning.profession = profession;
@@ -632,7 +643,10 @@ function genererIcs(planning, options) {
     calendrier.addPropertyWithValue('version', '2.0');
     calendrier.addPropertyWithValue('calscale', 'GREGORIAN');
     calendrier.addPropertyWithValue('method', 'PUBLISH');
-    calendrier.addPropertyWithValue('x-wr-calname', 'Planning ' + planning.name);
+    calendrier.addPropertyWithValue('x-wr-calname', planning.name);
+    if (!estDomicile && planning.detail) {
+        calendrier.addPropertyWithValue(PROP_PROFESSION, planning.detail);
+    }
     calendrier.addPropertyWithValue('x-wr-timezone', TZID_PARIS);
     calendrier.addSubcomponent(composantFuseauParis());
 
